@@ -25,5 +25,6 @@ the same build. Fedora continues to supply the EFI and Secure Boot packages.
 To rebuild on x86_64 Fedora 44, install the tools listed in the workflow's
 GRUB job and run `bash scripts/build-grub2-pc-modules repo` in a build
 container or chroot. The script installs the SRPM build dependencies.
-Remove the GRUB job and patches once the Fedora package used by
-ThinStation contains the fix.
+If ThinStation moves to a newer Fedora GRUB release before the fix ships,
+refresh the SRPM pin and rebase the patches against that release. Remove
+the GRUB job and patches once ThinStation's Fedora package contains the fix.

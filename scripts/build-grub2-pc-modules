@@ -26,7 +26,7 @@ fedora_evr=$(rpm -qp --qf '%{EPOCHNUM}:%{VERSION}-%{RELEASE}' "$srpm")
 dnf5 builddep -y --srpm "$srpm"
 rpm -ivh --define "_topdir $topdir" "$srpm"
 
-patch --batch --forward -d "$topdir/SOURCES" -p1 < "$patches/pc-modules-fedora-compat.patch"
+patch --fuzz=0 --batch --forward -d "$topdir/SOURCES" -p1 < "$patches/pc-modules-fedora-compat.patch"
 loader_patch=0425-i386-pc-initrd-runtime-floor.patch
 install -m 0644 "$patches/SOURCES/$loader_patch" "$topdir/SOURCES/"
 printf '\nPatch0425: %s\n' "$loader_patch" >> "$topdir/SOURCES/grub.patches"
