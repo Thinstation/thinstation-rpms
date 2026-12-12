@@ -24,11 +24,11 @@ jobs:
             fedora: "44"
             arch: aarch64
             runner: ubuntu-24.04-arm
-          - version: "7.4"
+          - version: "7.5"
             fedora: "45"
             arch: x86_64
             runner: ubuntu-24.04
-          - version: "7.4"
+          - version: "7.5"
             fedora: "45"
             arch: aarch64
             runner: ubuntu-24.04-arm
@@ -105,7 +105,7 @@ jobs:
       - name: Upload BusyBox RPMs
         uses: actions/upload-artifact@v4
         with:
-          name: repo-${{ matrix.build.version }}${{ matrix.build.fedora == '45' && '-f45' || '' }}-${{ matrix.build.arch }}-busybox
+          name: repo-${{ matrix.build.version }}-${{ matrix.build.arch }}-busybox
           path: repo/*.rpm
 
   build-ipxe:
@@ -268,6 +268,11 @@ jobs:
       fail-fast: false
       matrix:
         fedora: ["44", "45"]
+        include:
+          - fedora: "44"
+            version: "7.4"
+          - fedora: "45"
+            version: "7.5"
 
     runs-on: ubuntu-24.04
     container: fedora:${{ matrix.fedora }}
@@ -286,7 +291,7 @@ jobs:
       - name: Upload GRUB BIOS modules
         uses: actions/upload-artifact@v4
         with:
-          name: repo-7.4${{ matrix.fedora == '45' && '-f45' || '' }}-x86_64-grub2-pc-modules
+          name: repo-${{ matrix.version }}-x86_64-grub2-pc-modules
           path: repo/grub2-pc-modules-*.rpm
           if-no-files-found: error
 
@@ -295,6 +300,11 @@ jobs:
       fail-fast: false
       matrix:
         fedora: ["44", "45"]
+        include:
+          - fedora: "44"
+            version: "7.4"
+          - fedora: "45"
+            version: "7.5"
         build:
           - arch: x86_64
             runner: ubuntu-24.04
@@ -342,7 +352,7 @@ jobs:
       - name: Upload gtkdialog RPM
         uses: actions/upload-artifact@v4
         with:
-          name: repo-7.4${{ matrix.fedora == '45' && '-f45' || '' }}-${{ matrix.build.arch }}-gtkdialog
+          name: repo-${{ matrix.version }}-${{ matrix.build.arch }}-gtkdialog
           path: repo/*.rpm
 
   build-pam-hooks:
@@ -350,6 +360,11 @@ jobs:
       fail-fast: false
       matrix:
         fedora: ["44", "45"]
+        include:
+          - fedora: "44"
+            version: "7.4"
+          - fedora: "45"
+            version: "7.5"
         build:
           - arch: x86_64
             runner: ubuntu-24.04
@@ -409,7 +424,7 @@ jobs:
       - name: Upload PAM hooks RPM
         uses: actions/upload-artifact@v4
         with:
-          name: repo-7.4${{ matrix.fedora == '45' && '-f45' || '' }}-${{ matrix.build.arch }}-pam-hooks
+          name: repo-${{ matrix.version }}-${{ matrix.build.arch }}-pam-hooks
           path: repo/*.rpm
 
   build-gnome-themes-extra:
@@ -417,6 +432,11 @@ jobs:
       fail-fast: false
       matrix:
         fedora: ["44", "45"]
+        include:
+          - fedora: "44"
+            version: "7.4"
+          - fedora: "45"
+            version: "7.5"
 
     runs-on: ubuntu-24.04
     container: fedora:${{ matrix.fedora }}
@@ -477,7 +497,7 @@ jobs:
       - name: Upload gnome-themes-extra RPMs
         uses: actions/upload-artifact@v4
         with:
-          name: repo-7.4${{ matrix.fedora == '45' && '-f45' || '' }}-x86_64-gnome-themes-extra
+          name: repo-${{ matrix.version }}-x86_64-gnome-themes-extra
           path: repo/*.rpm
 
   assemble-repositories:
@@ -513,25 +533,25 @@ jobs:
           merge-multiple: true
           path: temp/7.4/aarch64/
 
-      - name: Download Fedora 45 x86_64 RPMs
+      - name: Download 7.5 x86_64 RPMs
         uses: actions/download-artifact@v4
         with:
-          pattern: repo-7.4-f45-x86_64-*
+          pattern: repo-7.5-x86_64-*
           merge-multiple: true
-          path: temp/7.4/fedora45/x86_64/
+          path: temp/7.5/x86_64/
 
-      - name: Download Fedora 45 aarch64 RPMs
+      - name: Download 7.5 aarch64 RPMs
         uses: actions/download-artifact@v4
         with:
-          pattern: repo-7.4-f45-aarch64-*
+          pattern: repo-7.5-aarch64-*
           merge-multiple: true
-          path: temp/7.4/fedora45/aarch64/
+          path: temp/7.5/aarch64/
 
-      - name: Share x86 iPXE packages with Fedora 45
+      - name: Share x86 iPXE packages with 7.5
         run: |
           cp temp/7.4/x86_64/ipxe-bootimgs-x86-*.noarch.rpm \
              temp/7.4/x86_64/ipxe-secureboot-x86-*.noarch.rpm \
-             temp/7.4/fedora45/x86_64/
+             temp/7.5/x86_64/
 
       - name: Download 7.3 x86_64 RPMs
         uses: actions/download-artifact@v4
@@ -557,7 +577,7 @@ jobs:
       - name: Build repository metadata
         shell: bash
         run: |
-          for repo in temp/7.4/{x86_64,aarch64} temp/7.4/fedora45/{x86_64,aarch64} \
+          for repo in temp/7.4/{x86_64,aarch64} temp/7.5/{x86_64,aarch64} \
                       temp/7.3/x86_64 temp/7.2/x86_64 temp/7.0/x86_64
           do
             createrepo_c "$repo"
