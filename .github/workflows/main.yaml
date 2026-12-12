@@ -377,7 +377,7 @@ jobs:
 
   build-gnome-themes-extra:
     runs-on: ubuntu-24.04
-    container: fedora:43
+    container: fedora:44
 
     steps:
       - name: Checkout repository
@@ -387,15 +387,19 @@ jobs:
         run: |
           dnf clean all
           dnf makecache
-          dnf install -y rpm-build rpmdevtools 'dnf-command(builddep)'
+          dnf install -y /usr/bin/curl rpm-build rpmdevtools 'dnf-command(builddep)'
 
       - name: Set up RPM build environment
         run: rpmdev-setuptree
 
       - name: Download gnome-themes-extra SRPM
         run: |
-          dnf download --source gnome-themes-extra
-          rpm -ivh gnome-themes-extra-*.src.rpm
+          # Fedora retired this package before Fedora 44.
+          srpm=gnome-themes-extra-3.28-23.fc43.src.rpm
+          curl -fLsS --retry 3 -o "$srpm" \
+            "https://kojipkgs.fedoraproject.org/packages/gnome-themes-extra/3.28/23.fc43/src/$srpm"
+          printf '%s  %s\n' cf8ac5199c457017b19ca291916b50392778763dd5ff23b1d4dcd8a78f166d1e "$srpm" | sha256sum --check
+          rpm -ivh "$srpm"
 
       - name: Apply extra SPEC patches
         run: |
