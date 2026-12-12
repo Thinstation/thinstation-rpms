@@ -24,6 +24,14 @@ jobs:
             fedora: "44"
             arch: aarch64
             runner: ubuntu-24.04-arm
+          - version: "7.4"
+            fedora: "45"
+            arch: x86_64
+            runner: ubuntu-24.04
+          - version: "7.4"
+            fedora: "45"
+            arch: aarch64
+            runner: ubuntu-24.04-arm
           - version: "7.3"
             fedora: "43"
             arch: x86_64
@@ -97,7 +105,7 @@ jobs:
       - name: Upload BusyBox RPMs
         uses: actions/upload-artifact@v4
         with:
-          name: repo-${{ matrix.build.version }}-${{ matrix.build.arch }}-busybox
+          name: repo-${{ matrix.build.version }}${{ matrix.build.fedora == '45' && '-f45' || '' }}-${{ matrix.build.arch }}-busybox
           path: repo/*.rpm
 
   build-ipxe:
@@ -256,8 +264,13 @@ jobs:
           path: repo/*.rpm
 
   build-grub2-pc-modules:
+    strategy:
+      fail-fast: false
+      matrix:
+        fedora: ["44", "45"]
+
     runs-on: ubuntu-24.04
-    container: fedora:44
+    container: fedora:${{ matrix.fedora }}
 
     steps:
       - name: Checkout repository
@@ -273,7 +286,7 @@ jobs:
       - name: Upload GRUB BIOS modules
         uses: actions/upload-artifact@v4
         with:
-          name: repo-7.4-x86_64-grub2-pc-modules
+          name: repo-7.4${{ matrix.fedora == '45' && '-f45' || '' }}-x86_64-grub2-pc-modules
           path: repo/grub2-pc-modules-*.rpm
           if-no-files-found: error
 
@@ -281,6 +294,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        fedora: ["44", "45"]
         build:
           - arch: x86_64
             runner: ubuntu-24.04
@@ -288,7 +302,7 @@ jobs:
             runner: ubuntu-24.04-arm
 
     runs-on: ${{ matrix.build.runner }}
-    container: fedora:44
+    container: fedora:${{ matrix.fedora }}
 
     steps:
       - name: Checkout repository
@@ -328,13 +342,14 @@ jobs:
       - name: Upload gtkdialog RPM
         uses: actions/upload-artifact@v4
         with:
-          name: repo-7.4-${{ matrix.build.arch }}-gtkdialog
+          name: repo-7.4${{ matrix.fedora == '45' && '-f45' || '' }}-${{ matrix.build.arch }}-gtkdialog
           path: repo/*.rpm
 
   build-pam-hooks:
     strategy:
       fail-fast: false
       matrix:
+        fedora: ["44", "45"]
         build:
           - arch: x86_64
             runner: ubuntu-24.04
@@ -342,7 +357,7 @@ jobs:
             runner: ubuntu-24.04-arm
 
     runs-on: ${{ matrix.build.runner }}
-    container: fedora:44
+    container: fedora:${{ matrix.fedora }}
 
     steps:
       - name: Checkout repository
@@ -394,12 +409,17 @@ jobs:
       - name: Upload PAM hooks RPM
         uses: actions/upload-artifact@v4
         with:
-          name: repo-7.4-${{ matrix.build.arch }}-pam-hooks
+          name: repo-7.4${{ matrix.fedora == '45' && '-f45' || '' }}-${{ matrix.build.arch }}-pam-hooks
           path: repo/*.rpm
 
   build-gnome-themes-extra:
+    strategy:
+      fail-fast: false
+      matrix:
+        fedora: ["44", "45"]
+
     runs-on: ubuntu-24.04
-    container: fedora:44
+    container: fedora:${{ matrix.fedora }}
 
     steps:
       - name: Checkout repository
@@ -416,7 +436,7 @@ jobs:
 
       - name: Download gnome-themes-extra SRPM
         run: |
-          # Fedora retired this package before Fedora 44.
+          # Fedora retired this package after Fedora 43.
           srpm=gnome-themes-extra-3.28-23.fc43.src.rpm
           curl -fLsS --retry 3 -o "$srpm" \
             "https://kojipkgs.fedoraproject.org/packages/gnome-themes-extra/3.28/23.fc43/src/$srpm"
@@ -457,11 +477,10 @@ jobs:
       - name: Upload gnome-themes-extra RPMs
         uses: actions/upload-artifact@v4
         with:
-          name: repo-7.4-x86_64-gnome-themes-extra
+          name: repo-7.4${{ matrix.fedora == '45' && '-f45' || '' }}-x86_64-gnome-themes-extra
           path: repo/*.rpm
 
-  deploy:
-    if: github.ref == 'refs/heads/main'
+  assemble-repositories:
     runs-on: ubuntu-24.04
     container: fedora:44
     needs:
@@ -473,22 +492,12 @@ jobs:
       - build-pam-hooks
       - build-gnome-themes-extra
 
-    permissions:
-      pages: write
-      id-token: write
-
-    environment:
-      name: github-pages
-
     steps:
       - name: Install repository tools
         run: |
           dnf clean all
           dnf makecache
           dnf install -y createrepo_c
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
 
       - name: Download 7.4 x86_64 RPMs
         uses: actions/download-artifact@v4
@@ -503,6 +512,26 @@ jobs:
           pattern: repo-7.4-aarch64-*
           merge-multiple: true
           path: temp/7.4/aarch64/
+
+      - name: Download Fedora 45 x86_64 RPMs
+        uses: actions/download-artifact@v4
+        with:
+          pattern: repo-7.4-f45-x86_64-*
+          merge-multiple: true
+          path: temp/7.4/fedora45/x86_64/
+
+      - name: Download Fedora 45 aarch64 RPMs
+        uses: actions/download-artifact@v4
+        with:
+          pattern: repo-7.4-f45-aarch64-*
+          merge-multiple: true
+          path: temp/7.4/fedora45/aarch64/
+
+      - name: Share x86 iPXE packages with Fedora 45
+        run: |
+          cp temp/7.4/x86_64/ipxe-bootimgs-x86-*.noarch.rpm \
+             temp/7.4/x86_64/ipxe-secureboot-x86-*.noarch.rpm \
+             temp/7.4/fedora45/x86_64/
 
       - name: Download 7.3 x86_64 RPMs
         uses: actions/download-artifact@v4
@@ -526,8 +555,10 @@ jobs:
           path: temp/7.0/x86_64/
 
       - name: Build repository metadata
+        shell: bash
         run: |
-          for repo in             temp/7.4/x86_64             temp/7.4/aarch64             temp/7.3/x86_64             temp/7.2/x86_64             temp/7.0/x86_64
+          for repo in temp/7.4/{x86_64,aarch64} temp/7.4/fedora45/{x86_64,aarch64} \
+                      temp/7.3/x86_64 temp/7.2/x86_64 temp/7.0/x86_64
           do
             createrepo_c "$repo"
           done
@@ -538,9 +569,26 @@ jobs:
           cp -r temp/* publish/
 
       - name: Upload Pages Artifact
+        if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
           path: publish/
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    needs: assemble-repositories
+
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+
+    steps:
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
 
       - name: Deploy to GitHub Pages
         uses: actions/deploy-pages@v4

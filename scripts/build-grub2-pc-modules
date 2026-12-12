@@ -6,12 +6,23 @@ output=${1:?usage: build-grub2-pc-modules OUTPUT_DIRECTORY}
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 patches="$repo_root/patches-grub2"
 source_version=2.12
-source_release=66.fc44
-source_rpm="grub2-$source_version-$source_release.src.rpm"
-source_sha256=0736698b403e7da0660d13bf163337d46e7c38f8ffa53a9479c7ec084f590492
-
 test "$(uname -m)" = x86_64
-test "$(rpm --eval '%{fedora}')" = 44
+fedora=$(rpm --eval '%{fedora}')
+case "$fedora" in
+  44)
+    source_release=66.fc44
+    source_sha256=0736698b403e7da0660d13bf163337d46e7c38f8ffa53a9479c7ec084f590492
+    ;;
+  45)
+    source_release=83.fc45
+    source_sha256=b07416aa1c528b74e5511bcee4778c52cda1499d7f750f94b537ef4967cd7255
+    ;;
+  *)
+    printf 'Unsupported Fedora release: %s\n' "$fedora" >&2
+    exit 1
+    ;;
+esac
+source_rpm="grub2-$source_version-$source_release.src.rpm"
 
 build_dir=$(mktemp -d)
 trap 'rm -rf -- "$build_dir"' EXIT
@@ -29,7 +40,12 @@ rpm -ivh --define "_topdir $topdir" "$srpm"
 patch --fuzz=0 --batch --forward -d "$topdir/SOURCES" -p1 < "$patches/pc-modules-fedora-compat.patch"
 loader_patch=0425-i386-pc-initrd-runtime-floor.patch
 install -m 0644 "$patches/SOURCES/$loader_patch" "$topdir/SOURCES/"
-printf '\nPatch0425: %s\n' "$loader_patch" >> "$topdir/SOURCES/grub.patches"
+# Reserve a downstream number outside the Fedora patch series.
+if grep -q '^Patch9999:' "$topdir/SOURCES/grub.patches"; then
+  printf 'GRUB patch number 9999 is already in use\n' >&2
+  exit 1
+fi
+printf '\nPatch9999: %s\n' "$loader_patch" >> "$topdir/SOURCES/grub.patches"
 
 rpmbuild -bb --define "_topdir $topdir" "$topdir/SPECS/grub2.spec"
 package=$(find "$topdir/RPMS/noarch" -maxdepth 1 -type f -name 'grub2-pc-modules-*.rpm' -print -quit)
