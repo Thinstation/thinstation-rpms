@@ -5,12 +5,12 @@ Published repository layout:
 
     https://thinstation.github.io/thinstation-rpms/<thinstation-version>/<arch>/
 
-ThinStation 7.4 publishes separate repositories for each Fedora base:
+ThinStation publishes the following repositories:
 
-| Fedora base | x86_64 | aarch64 |
-| --- | --- | --- |
-| 44 | `7.4/x86_64/` | `7.4/aarch64/` |
-| 45 | `7.4/fedora45/x86_64/` | `7.4/fedora45/aarch64/` |
+| ThinStation | Fedora base | x86_64 | aarch64 |
+| --- | --- | --- | --- |
+| 7.4 | 44 | `7.4/x86_64/` | `7.4/aarch64/` |
+| 7.5 | 45 | `7.5/x86_64/` | `7.5/aarch64/` |
 
 Both feeds build the ThinStation BusyBox variants from their own Fedora
 release's SRPM, and build gtkdialog and the ThinStation PAM module in that
@@ -21,7 +21,7 @@ packages are built once on Fedora 45 and shared between the two feeds.
 
 Older ThinStation release repositories remain x86_64-only.
 
-Each ThinStation 7.4 x86_64 feed also publishes a temporary
+The ThinStation 7.4 and 7.5 x86_64 feeds also publish a temporary
 `grub2-pc-modules` rebuild for the BIOS initrd placement fix in
 [rhboot/grub2 PR #221](https://github.com/rhboot/grub2/pull/221). The
 `.thinstation.1` release satisfies the stock Fedora GRUB dependencies for
