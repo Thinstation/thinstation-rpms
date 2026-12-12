@@ -255,6 +255,28 @@ jobs:
           name: repo-7.4-x86_64-ipxe-secureboot
           path: repo/*.rpm
 
+  build-grub2-pc-modules:
+    runs-on: ubuntu-24.04
+    container: fedora:44
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install RPM build tooling
+        run: |
+          dnf5 install -y /usr/bin/curl cpio git make patch redhat-rpm-config rpm-build 'dnf5-command(builddep)'
+
+      - name: Build and verify GRUB BIOS modules
+        run: bash scripts/build-grub2-pc-modules repo
+
+      - name: Upload GRUB BIOS modules
+        uses: actions/upload-artifact@v4
+        with:
+          name: repo-7.4-x86_64-grub2-pc-modules
+          path: repo/grub2-pc-modules-*.rpm
+          if-no-files-found: error
+
   build-gtkdialog:
     strategy:
       fail-fast: false
@@ -446,6 +468,7 @@ jobs:
       - build-busybox
       - build-ipxe
       - build-ipxe-secureboot
+      - build-grub2-pc-modules
       - build-gtkdialog
       - build-pam-hooks
       - build-gnome-themes-extra

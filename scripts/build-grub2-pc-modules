@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export LC_ALL=C
+
+output=${1:?usage: build-grub2-pc-modules OUTPUT_DIRECTORY}
+repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+patches="$repo_root/patches-grub2"
+source_version=2.12
+source_release=66.fc44
+source_rpm="grub2-$source_version-$source_release.src.rpm"
+source_sha256=0736698b403e7da0660d13bf163337d46e7c38f8ffa53a9479c7ec084f590492
+
+test "$(uname -m)" = x86_64
+test "$(rpm --eval '%{fedora}')" = 44
+
+build_dir=$(mktemp -d)
+trap 'rm -rf -- "$build_dir"' EXIT
+topdir="$build_dir/rpmbuild"
+srpm="$build_dir/$source_rpm"
+mkdir -p "$topdir"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
+
+curl -fLsS --retry 3 -o "$srpm" \
+  "https://kojipkgs.fedoraproject.org/packages/grub2/$source_version/$source_release/src/$source_rpm"
+printf '%s  %s\n' "$source_sha256" "$srpm" | sha256sum --check
+fedora_evr=$(rpm -qp --qf '%{EPOCHNUM}:%{VERSION}-%{RELEASE}' "$srpm")
+dnf5 builddep -y --srpm "$srpm"
+rpm -ivh --define "_topdir $topdir" "$srpm"
+
+patch --fuzz=0 --batch --forward -d "$topdir/SOURCES" -p1 < "$patches/pc-modules-fedora-compat.patch"
+loader_patch=0425-i386-pc-initrd-runtime-floor.patch
+install -m 0644 "$patches/SOURCES/$loader_patch" "$topdir/SOURCES/"
+printf '\nPatch0425: %s\n' "$loader_patch" >> "$topdir/SOURCES/grub.patches"
+
+rpmbuild -bb --define "_topdir $topdir" "$topdir/SPECS/grub2.spec"
+package=$(find "$topdir/RPMS/noarch" -maxdepth 1 -type f -name 'grub2-pc-modules-*.rpm' -print -quit)
+test -s "$package"
+rpm -qp --requires "$package" | grep -Fx "grub2-common = $fedora_evr"
+rpm -qp --provides "$package" | grep -Fx "grub2-pc-modules = $fedora_evr"
+
+mkdir "$build_dir/payload"
+(
+  cd "$build_dir/payload"
+  rpm2cpio "$package" | cpio -id --quiet './usr/lib/grub/i386-pc/linux.mod'
+  strings usr/lib/grub/i386-pc/linux.mod | grep -F 'placement range'
+)
+
+mkdir -p "$output"
+install -m 0644 "$package" "$output/"
