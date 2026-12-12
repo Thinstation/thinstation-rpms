@@ -1,0 +1,18 @@
+--- a/grub.macros
++++ b/grub.macros
+@@ -3,2 +3,4 @@
+ %global evr %{epoch}:%{version}-%{release}
++%global thinstation_grub_fedora_release %{release}
++%global thinstation_grub_fedora_evr %{evr}
+ %global _libdir %{_exec_prefix}/lib
+@@ -317,7 +319,9 @@
+ %%package %%{1}-modules							\
+ Summary:	Modules used to build custom grub images		\
+ BuildArch:	noarch							\
+-Requires:	grub2-common = %%{evr}					\
++Release:	%%{thinstation_grub_fedora_release}.thinstation.1	\
++Requires:	grub2-common = %%{thinstation_grub_fedora_evr}		\
++Provides:	grub2-%%{1}-modules = %%{thinstation_grub_fedora_evr}	\
+ %%description %%{1}-modules						\
+ %%{desc}								\
+ This subpackage provides support for rebuilding your own grub.efi.	\
