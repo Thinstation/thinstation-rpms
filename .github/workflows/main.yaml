@@ -516,7 +516,7 @@ jobs:
       - name: Build ts-persist for ThinStation 7.5 only
         run: |
           test "$(uname -m)" = "${{ matrix.arch }}"
-          dnf install -y rpm-build redhat-rpm-config rust cargo gcc tar gzip findutils
+          dnf install -y rpm-build redhat-rpm-config rust cargo gcc tar gzip findutils cpio
           bash scripts/build-ts-persist
       - uses: actions/upload-artifact@v4
         with:

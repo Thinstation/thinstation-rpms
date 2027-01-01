@@ -21,9 +21,16 @@ tar -xzf "$src" -C "$work"
 rpmbuild -ba specs/ts-persist.spec
 arch=$(uname -m)
 cp "$top/RPMS/$arch/$name-"*".$arch.rpm" repo/
-rpm -K repo/*.rpm
+# These are fresh local builds. The feed does not have a signing key.
+rpm -K --nosignature repo/*.rpm
 test "$(rpm -qp --qf '%{ARCH}' repo/*.rpm)" = "$arch"
 rpm -qpl repo/*.rpm | grep -Fx /usr/libexec/ts-persist
+mkdir "$work/check"
+rpm2cpio repo/*.rpm | (cd "$work/check" && cpio -id --quiet)
+binary="$work/check/usr/libexec/ts-persist"
+test -x "$binary"
+if "$binary" > "$work/usage.log" 2>&1; then exit 1; fi
+grep -F "expected files|dirs" "$work/usage.log"
 if [ "$arch" = x86_64 ]; then
     mkdir -p source
     cp "$top/SRPMS/$name-"*.src.rpm source/

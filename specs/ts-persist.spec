@@ -37,3 +37,7 @@ find vendor -type f \( -iname 'license*' -o -iname 'copying*' -o -iname 'notice*
 %license LICENSE notices
 %doc README.md
 %{_libexecdir}/ts-persist
+
+%changelog
+* Fri Jan 01 2027 Donald A. Cupp Jr. <doncuppjr@yahoo.com> - 0.1.0-1
+- Initial package for ThinStation 7.5
