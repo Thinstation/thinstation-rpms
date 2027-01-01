@@ -500,6 +500,36 @@ jobs:
           name: repo-${{ matrix.version }}-x86_64-gnome-themes-extra
           path: repo/*.rpm
 
+  build-ts-persist:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    container: fedora:45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build ts-persist for ThinStation 7.5 only
+        run: |
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          dnf install -y rpm-build redhat-rpm-config rust cargo gcc tar gzip findutils cpio
+          bash scripts/build-ts-persist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: repo-7.5-${{ matrix.arch }}-ts-persist
+          path: repo/*.rpm
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: matrix.arch == 'x86_64'
+        with:
+          name: source-7.5-ts-persist
+          path: source/*.src.rpm
+          if-no-files-found: error
+
   assemble-repositories:
     runs-on: ubuntu-24.04
     container: fedora:44
@@ -546,6 +576,12 @@ jobs:
           pattern: repo-7.5-aarch64-*
           merge-multiple: true
           path: temp/7.5/aarch64/
+
+      - name: Include ts-persist corresponding source in 7.5
+        uses: actions/download-artifact@v4
+        with:
+          name: source-7.5-ts-persist
+          path: temp/7.5/source/
 
       - name: Share x86 iPXE packages with 7.5
         run: |

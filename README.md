@@ -33,3 +33,9 @@ container or chroot. The script installs the SRPM build dependencies.
 If ThinStation moves to a newer Fedora GRUB release before the fix ships,
 refresh the SRPM pin and rebase the patches against that release. Remove
 the GRUB job and patches once ThinStation's Fedora package contains the fix.
+
+The 7.5 feed alone includes [ts-persist](https://github.com/Doncuppjr/ts-persist)
+on both native architectures. Fedora 45 builds the checksum-pinned release
+with its locked Cargo dependencies. Rebuild with `bash scripts/build-ts-persist`
+in a Fedora 45 container with the tools listed in the workflow. The matching
+source RPM, including vendored crates, is published under `7.5/source/`.
