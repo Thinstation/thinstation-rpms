@@ -1,0 +1,30 @@
+#!/usr/bin/bash
+set -euo pipefail
+test "$(rpm -E '%fedora')" = 45
+top=$(rpm -E '%_topdir')
+version=0.1.0
+name=ts-persist-$version
+mkdir -p "$top/SOURCES" repo
+src="$top/SOURCES/$name.tar.gz"
+curl -fLsS --retry 3 "https://github.com/Doncuppjr/ts-persist/archive/refs/tags/v$version.tar.gz" -o "$src"
+echo "4ae6717425a417505f4cb2d92965b82e0a90337aabc812cf4e8556ac8c9cf69d  $src" | sha256sum -c -
+# Keep network access out of rpmbuild and include the locked crates in the SRPM.
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+tar -xzf "$src" -C "$work"
+(
+    cd "$work/$name"
+    mkdir -p .cargo
+    cargo vendor --locked --versioned-dirs vendor > .cargo/config.toml
+    tar --sort=name --mtime=@0 --owner=0 --group=0 -czf "$top/SOURCES/$name-vendor.tar.gz" vendor .cargo/config.toml
+)
+rpmbuild -ba specs/ts-persist.spec
+arch=$(uname -m)
+cp "$top/RPMS/$arch/$name-"*".$arch.rpm" repo/
+rpm -K repo/*.rpm
+test "$(rpm -qp --qf '%{ARCH}' repo/*.rpm)" = "$arch"
+rpm -qpl repo/*.rpm | grep -Fx /usr/libexec/ts-persist
+if [ "$arch" = x86_64 ]; then
+    mkdir -p source
+    cp "$top/SRPMS/$name-"*.src.rpm source/
+fi
